@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == 'khanh197vn@pdfword.app';
+    }
+    function grant(gid) {
+      return get(/databases/$(database)/documents/grants/$(gid)).data;
+    }
+    function valid(gid) {
+      return exists(/databases/$(database)/documents/grants/$(gid))
+        && grant(gid).locked == false
+        && grant(gid).exp > request.time.toMillis();
+    }
+
+    // Quyền của từng tài khoản phụ: ai biết đúng mã (tên + mật khẩu) mới đọc được, không liệt kê được
+    match /grants/{gid} {
+      allow get: if true;
+      allow list, create, delete: if isOwner();
+      allow update: if isOwner() || (
+        valid(gid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['devices'])
+        && request.resource.data.devices.hasAll(resource.data.devices)
+        && request.resource.data.devices.size() <= resource.data.maxDevices
+      );
+    }
+
+    // Tên, tên đăng nhập, mật khẩu: chỉ tài khoản chính
+    match /accounts/{id} {
+      allow read, write: if isOwner();
+    }
+
+    // Nhật ký: tài khoản phụ còn hạn chỉ được thêm, không sửa, không đọc
+    match /logs/{gid}/ev/{eid} {
+      allow read, delete: if isOwner();
+      allow create: if isOwner() || (valid(gid)
+        && request.resource.data.keys().hasOnly(['t', 'a', 'f', 'p', 'n', 'd']));
+      allow update: if isOwner();
+    }
+
+    // Trạng thái đang làm gì
+    match /status/{gid} {
+      allow read: if isOwner();
+      allow write: if isOwner() || valid(gid);
+    }
+  }
+}

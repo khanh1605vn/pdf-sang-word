@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyển PDF Toán sang Word</title>
+
+<meta name="theme-color" content="#1f4fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfe,#0e1320);--card:light-dark(#fff,#161d2e);--ink:light-dark(#141b2d,#e9edf6);--mute:light-dark(#5a6478,#9aa5bb);--line:light-dark(#dfe5ef,#27314a);--grid:light-dark(#d9e4fb,#1b2540);--blue:light-dark(#1f4fd1,#7ea3ff);--blue2:light-dark(#e8eefc,#1a2650);--red:light-dark(#d4213a,#ff7086);--ok:light-dark(#11804a,#53d697);--warn:light-dark(#a35a00,#ffb44d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;border-bottom:3px solid var(--blue)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 24px;padding-top:26px;padding-bottom:20px}
+.top h1{font-size:clamp(30px,5vw,48px);font-weight:800;letter-spacing:-.02em;color:var(--blue)}
+.top h1 em{font-style:normal;color:var(--red)}
+.top p{margin:8px 0 0;color:var(--mute);max-width:640px}
+.whobox{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.out{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;margin-left:4px}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px}
+.who b{display:block;font-size:14px}.who small{color:var(--mute);font-size:13px}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.tabs{display:flex;gap:6px;padding-top:16px}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Chuyển PDF Toán <em>→</em> Word</h1>
+      <p>Phân số, căn, số mũ thành công thức Word sửa được; bảng thành bảng; hình vẽ thành ảnh. File PDF được xử lý ngay trên máy của bạn, không gửi đi đâu.</p>
+    </div>
+    <div class="whobox"><div class="who hide" id="who"><span class="dot" id="whoDot">K</span><span><b id="whoName">Tài khoản</b><small id="whoSub"></small></span><button type="button" class="out" id="logoutBtn">Đăng xuất</button></div>
+    <button type="button" class="btn ghost hide" id="installBtn">Cài thành ứng dụng</button></div>
+  </div>
+</header>
+
+<style>
+.gate{max-width:520px;margin:48px auto;padding:0 18px;text-align:center}
+.gate h2{font-size:28px;margin-bottom:10px}
+.gate p{color:var(--mute)}
+.login{display:flex;flex-direction:column;gap:12px;margin-top:18px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.login .btn{min-height:50px;font-size:17px}
+.linkbtn{background:none;border:0;color:var(--blue);font-weight:600;text-decoration:underline;min-height:40px}
+.btn{min-height:44px;border-radius:12px;border:0;padding:10px 18px;font-weight:700;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:14px;font-weight:600}
+.msg.err{color:var(--red)}.msg.ok{color:var(--ok)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section class="gate" id="gate">
+  <div class="spin"></div>
+  <h2>Đang kiểm tra quyền truy cập…</h2>
+  <p id="gateNote">Chờ một chút trong khi ứng dụng kết nối máy chủ.</p>
+</section>
+<section class="gate hide" id="lock">
+  <h2 id="lockTitle">Đăng nhập</h2>
+  <p id="lockText">Dùng tên đăng nhập và mật khẩu do tài khoản chính cấp cho bạn.</p>
+  <form class="login" id="loginForm" autocomplete="on">
+    <label class="fld">Tên đăng nhập<input id="lgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="40"></label>
+    <label class="fld">Mật khẩu<input id="lgPass" type="password" autocomplete="current-password" required maxlength="64"></label>
+    <label class="fld hide" id="lgPass2Box">Nhập lại mật khẩu<input id="lgPass2" type="password" autocomplete="new-password" maxlength="64"></label>
+    <label class="chk"><input type="checkbox" id="lgRemember" checked><span>Ghi nhớ đăng nhập trên máy này</span></label>
+    <button class="btn" type="submit" id="lgBtn">Đăng nhập</button>
+    <button class="linkbtn hide" type="button" id="setupLink">Lần đầu dùng tài khoản chính? Tạo mật khẩu</button>
+  </form>
+  <div class="msg" id="lockMsg" role="status"></div>
+</section>
+
+<main class="wrap hide" id="appMain">
+  <nav class="tabs hide" id="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="conv">Chuyển đổi</button>
+    <button role="tab" aria-selected="false" data-tab="admin">Quản lý tài khoản</button>
+  </nav>
+
+<style>
+.conv{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:22px 0 40px}
+@media(max-width:860px){.conv{grid-template-columns:minmax(0,1fr)}}
+.drop{position:relative;border:2.5px dashed var(--blue);border-radius:20px;background:var(--card);min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:26px;text-align:center;transition:background .15s}
+.drop.over{background:var(--blue2)}
+.drop svg{width:min(380px,90%);height:auto}
+.drop h2{font-size:24px}
+.drop p{margin:0;color:var(--mute)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file{display:flex;align-items:center;gap:10px;background:var(--blue2);border-radius:12px;padding:10px 14px;font-weight:600;max-width:100%}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.opts h3{font-size:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;display:block}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){border-color:var(--blue);background:var(--blue2)}
+.seg label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.seg b{display:block;font-size:15px}.seg small{color:var(--mute);font-size:13px;line-height:1.35;display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.fld select,.fld input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;font-weight:400}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--blue);flex:none}
+.chk small{display:block;color:var(--mute);font-size:13px}
+.go{min-height:52px;font-size:17px;width:100%}
+.quota{font-size:13px;color:var(--mute)}
+</style>
+  <section class="conv" id="tab-conv">
+    <div>
+      <label class="drop" id="drop">
+        <input type="file" id="fileIn" accept="application/pdf,.pdf" aria-label="Chọn file PDF">
+        <svg viewBox="0 0 380 170" aria-hidden="true">
+          <g fill="none" stroke-width="2.5">
+            <rect x="18" y="12" width="118" height="148" rx="10" fill="var(--card)" stroke="var(--red)"/>
+            <path d="M36 42h82M36 58h60M36 74h82M36 120h82M36 136h50" stroke="var(--line)"/>
+            <text x="77" y="103" text-anchor="middle" font-size="22" font-weight="700" fill="var(--red)" stroke="none" font-family="Be Vietnam Pro">PDF</text>
+            <path d="M160 86h52m-14-14 14 14-14 14" stroke="var(--blue)" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="238" y="12" width="124" height="148" rx="10" fill="var(--card)" stroke="var(--blue)"/>
+            <path d="M256 38h88M256 54h56" stroke="var(--line)"/>
+            <text x="282" y="86" text-anchor="middle" font-size="18" fill="var(--ink)" stroke="none" font-family="serif">x</text>
+            <text x="296" y="78" text-anchor="middle" font-size="11" fill="var(--ink)" stroke="none" font-family="serif">2</text>
+            <text x="318" y="78" text-anchor="middle" font-size="15" fill="var(--blue)" stroke="none" font-family="serif">1</text>
+            <path d="M309 84h18" stroke="var(--blue)" stroke-width="1.6"/>
+            <text x="318" y="100" text-anchor="middle" font-size="15" fill="var(--blue)" stroke="none" font-family="serif">2</text>
+            <path d="M258 128l5 8 7-20h30" stroke="var(--blue)" stroke-width="1.8"/>
+            <text x="285" y="133" text-anchor="middle" font-size="14" fill="var(--ink)" stroke="none" font-family="serif">16</text>
+            <text x="300" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="var(--blue)" stroke="none" font-family="Be Vietnam Pro">WORD</text>
+          </g>
+        </svg>
+        <h2 id="dropTitle">Thả file PDF vào đây</h2>
+        <p id="dropHint">hoặc chạm để chọn file từ máy tính, điện thoại</p>
+        <div class="file hide" id="fileBox"><span id="fileName"></span><small id="filePages"></small></div>
+      </label>
+    </div>
+    <form class="opts" id="optForm">
+      <h3>Cách chuyển</h3>
+      <div class="seg" role="radiogroup" aria-label="Chế độ">
+        <label><input type="radio" name="mode" value="smart" id="mSmart" checked><b>Chữ và công thức</b><small>Sửa được chữ, phân số, căn, bảng</small></label>
+        <label><input type="radio" name="mode" value="layout" id="mLayout"><b>Giữ nguyên bố cục</b><small>Mỗi trang là một ảnh, giống hệt bản gốc</small></label>
+      </div>
+      <div class="row">
+        <label class="fld">Phông chữ
+          <select id="font"><option>Times New Roman</option><option>Arial</option><option>Cambria</option><option>Calibri</option></select>
+        </label>
+        <label class="fld">Cỡ chữ thân bài
+          <select id="size"><option value="">Theo PDF</option><option value="12">12</option><option value="13">13</option><option value="14">14</option></select>
+        </label>
+      </div>
+      <label class="chk"><input type="checkbox" id="ocr" checked><span>Nhận dạng chữ trang scan (OCR tiếng Việt)<small>Dòng công thức khó đọc sẽ giữ dạng ảnh để không sai</small></span></label>
+      <label class="chk"><input type="checkbox" id="pageBreak"><span>Ngắt trang Word theo trang PDF</span></label>
+      <button class="btn go" id="goBtn" type="submit" disabled>Chuyển sang Word</button>
+      <div class="quota" id="quota"></div>
+    </form>
+  </section>
+
+<style>
+.res{padding-bottom:48px}
+.prog{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.done{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;background:var(--card);border:2px solid var(--blue);border-radius:18px;padding:18px 20px;margin-top:16px}
+.done h3{font-size:22px;flex:1 1 260px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.chips span{background:var(--blue2);border-radius:99px;padding:4px 12px;font-size:14px}
+.chips b{color:var(--blue)}
+.pvwrap{margin-top:18px;background:#fff;color:#111;border-radius:14px;border:1px solid var(--line);padding:18px clamp(14px,4vw,40px);font:16px/1.5 'Times New Roman',serif;overflow-x:auto}
+.pvwrap .pvh{font:600 12px 'Be Vietnam Pro',sans-serif;color:#6b7280;border-bottom:1px dashed #cbd5e1;margin:18px 0 10px;padding-bottom:4px}
+.pvwrap .pv:first-child .pvh{margin-top:0}
+.pvwrap p{margin:0 0 6px}
+.pvwrap .c{text-align:center}
+.pvwrap img{max-width:100%}
+.pvwrap .il{vertical-align:middle;max-height:3em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;margin:0 2px}
+.fr>span:first-child{border-bottom:1px solid #111;padding:0 2px}
+.rd>span{border-top:1px solid #111}
+.tb{display:inline-block;width:2.5em}
+.tbl{border-collapse:collapse;margin:6px 0}.tbl td{border:1px solid #555;padding:2px 8px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+  <section class="res" id="res">
+    <div class="prog hide" id="prog"><b id="progText">Đang chuẩn bị…</b><div class="bar"><i id="progBar"></i></div></div>
+    <div class="done hide" id="done">
+      <h3 id="doneTitle">Đã chuyển xong</h3>
+      <button class="btn" id="dlBtn" type="button">Tải file Word (.docx)</button>
+      <div class="chips" id="chips"></div>
+      <div class="msg" id="dlMsg" role="status"></div>
+    </div>
+    <div class="pvwrap hide" id="pv"></div>
+    <p class="note hide" id="pvNote">Bản xem trước hiển thị tối đa 5 trang đầu. Công thức trong file Word là công thức thật (Insert → Equation), bấm vào để sửa.</p>
+  </section>
+
+<style>
+.admin{padding:22px 0 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px}
+@media(max-width:900px){.admin{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h3{font-size:19px;margin-bottom:12px}
+.panel form{display:flex;flex-direction:column;gap:12px}
+.perm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.newcode{background:var(--blue2);border-radius:14px;padding:14px;text-align:center}
+.newcode code{white-space:pre-line;display:block;font:700 24px/1.2 ui-monospace,monospace;letter-spacing:.06em;color:var(--blue);margin:6px 0 10px;overflow-wrap:anywhere}
+.help{font-size:14px;color:var(--mute);line-height:1.5}
+.help ol{padding-left:20px;margin:6px 0 0}
+.acc{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.acc-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.acc-h b{font-size:17px}
+.st{font-size:12.5px;font-weight:700;border-radius:99px;padding:3px 10px}
+.st.on{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.st.off{background:var(--line);color:var(--mute)}
+.st.bad{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.st.wait{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.live{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.live.now i{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.acts .danger{color:var(--red)}
+.log{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.log table{width:100%;border-collapse:collapse;font-size:14px}
+.log td,.log th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.log th{font-size:12.5px;color:var(--mute);font-weight:600}
+.empty{color:var(--mute);font-size:15px;padding:10px 0}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.ed .full{grid-column:1/-1}
+@media(max-width:600px){.perm,.ed,.row{grid-template-columns:minmax(0,1fr)}.log thead{display:none}.log tr{display:grid;padding:6px 0;border-bottom:1px solid var(--line)}.log td{border:0;padding:1px 0}}
+</style>
+  <section class="admin hide" id="tab-admin">
+    <div>
+      <div class="panel">
+        <h3>Tạo tài khoản phụ</h3>
+        <form id="newForm">
+          <label class="fld">Tên người dùng
+            <input id="nLabel" required maxlength="60" placeholder="VD: Cô Lan – tổ Toán">
+          </label>
+          <div class="row">
+            <label class="fld">Tên đăng nhập
+              <input id="nUser" required maxlength="30" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="VD: colan">
+            </label>
+            <label class="fld">Mật khẩu
+              <input id="nPass" required maxlength="40" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <div class="row">
+            <label class="fld">Thời hạn
+              <select id="nMonths"><option value="1">1 tháng</option><option value="2">2 tháng</option><option value="3">3 tháng</option><option value="6">6 tháng</option><option value="12">1 năm</option></select>
+            </label>
+            <label class="fld">Lượt chuyển mỗi ngày
+              <input id="nPerDay" type="number" min="1" max="500" value="20">
+            </label>
+          </div>
+          <div class="row">
+            <label class="fld">Số trang tối đa mỗi file
+              <input id="nMaxPages" type="number" min="1" max="500" value="30">
+            </label>
+            <label class="fld">Số thiết bị tối đa
+              <input id="nDevices" type="number" min="1" max="10" value="2">
+            </label>
+          </div>
+          <div class="perm">
+            <label class="chk"><input type="checkbox" id="pSmart" checked><span>Chữ và công thức</span></label>
+            <label class="chk"><input type="checkbox" id="pLayout" checked><span>Giữ nguyên bố cục</span></label>
+            <label class="chk"><input type="checkbox" id="pOcr" checked><span>OCR trang scan</span></label>
+            <label class="chk"><input type="checkbox" id="pDl" checked><span>Tải file Word</span></label>
+          </div>
+          <button class="btn" type="submit" id="newBtn">Tạo tài khoản</button>
+        </form>
+        <div class="newcode hide" id="newCode" style="margin-top:14px">
+          <div>Đã tạo tài khoản cho <b id="ncName"></b></div>
+          <code id="ncCode"></code>
+          <button class="btn ghost" type="button" id="ncCopy">Sao chép thông tin đăng nhập</button>
+        </div>
+        <div class="msg" id="newMsg" role="status"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Mật khẩu tài khoản chính</h3>
+        <form id="adminPwForm">
+          <label class="fld">Mật khẩu mới<input id="apNew" type="password" autocomplete="new-password" minlength="6" maxlength="64" required></label>
+          <label class="fld">Nhập lại<input id="apNew2" type="password" autocomplete="new-password" minlength="6" maxlength="64" required></label>
+          <button class="btn ghost" type="submit">Đổi mật khẩu</button>
+        </form>
+        <div class="msg" id="apMsg" role="status"></div>
+      </div>
+      <div class="panel help" style="margin-top:16px">
+        <h3>Cách cấp quyền cho người khác</h3>
+        <ol>
+          <li>Tạo tài khoản phụ ở trên: tên đăng nhập, mật khẩu, thời hạn và quyền.</li>
+          <li>Bấm <b>Sao chép thông tin đăng nhập</b> và gửi qua Zalo hoặc email (đã kèm địa chỉ trang web).</li>
+          <li>Người dùng mở địa chỉ đó trên máy tính hoặc điện thoại và đăng nhập. Không cần tài khoản nào khác.</li>
+        </ol>
+        <p>Mỗi tài khoản chỉ dùng được trên số thiết bị bạn cho phép. Hạn dùng và việc khoá tài khoản được máy chủ kiểm tra, mọi hoạt động được ghi vào nhật ký.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 id="accTitle">Tài khoản phụ</h3>
+      <div id="accList"><div class="empty">Đang tải danh sách…</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* Chống sao chép thao tác thông thường trên giao diện */
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,.newcode')) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
