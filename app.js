@@ -46,7 +46,7 @@
   /* ================= Firebase ================= */
   let auth = null, db = null;
   function initFirebase() {
-    if (!window.firebase || !CFG.firebase || !CFG.firebase.apiKey || /DIEN_/.test(CFG.firebase.apiKey)) return false;
+    if (!window.firebase || !CFG.firebase || !CFG.firebase.apiKey || /DIEN_|DAN_/.test(CFG.firebase.apiKey)) return false;
     firebase.initializeApp(CFG.firebase);
     auth = firebase.auth(); db = firebase.firestore();
     return true;
@@ -76,7 +76,7 @@
   $('setupLink').addEventListener('click', () => { setupMode = !setupMode; showLogin(); });
 
   async function boot() {
-    if (!initFirebase()) return denyAll('Chưa cấu hình', 'Ứng dụng chưa được kết nối Firebase. Hãy điền thông tin vào tệp firebase-config.js.');
+    if (!initFirebase()) return denyAll('Chưa cấu hình', 'Ứng dụng chưa được kết nối Firebase. Hãy dán API key vào dòng apiKey trong tệp firebase-config.js trên GitHub.');
     let first = true;
     auth.onAuthStateChanged(async u => {
       if (u && u.email === OWNER_EMAIL) { S.role = 'owner'; return enterOwner(); }
