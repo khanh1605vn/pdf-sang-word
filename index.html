@@ -109,7 +109,8 @@ button{cursor:pointer}
 .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .opts{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
 .opts h3{font-size:18px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.seg{grid-template-columns:minmax(0,1fr)}}
 .seg label{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;display:block}
 .seg input{position:absolute;opacity:0}
 .seg label:has(input:checked){border-color:var(--blue);background:var(--blue2)}
@@ -154,8 +155,9 @@ button{cursor:pointer}
     <form class="opts" id="optForm">
       <h3>Cách chuyển</h3>
       <div class="seg" role="radiogroup" aria-label="Chế độ">
-        <label><input type="radio" name="mode" value="smart" id="mSmart" checked><b>Chữ và công thức</b><small>Sửa được chữ, phân số, căn, bảng</small></label>
-        <label><input type="radio" name="mode" value="layout" id="mLayout"><b>Giữ nguyên bố cục</b><small>Mỗi trang là một ảnh, giống hệt bản gốc</small></label>
+        <label><input type="radio" name="mode" value="lines" id="mLines" checked><b>Giống bản gốc</b><small>Giữ đúng dòng, vị trí, trang; chữ và công thức sửa được</small></label>
+        <label><input type="radio" name="mode" value="smart" id="mSmart"><b>Gộp thành đoạn</b><small>Chữ tự xuống dòng như văn bản Word thường</small></label>
+        <label><input type="radio" name="mode" value="layout" id="mLayout"><b>Ảnh nguyên trang</b><small>Giống hệt 100%, không sửa được chữ</small></label>
       </div>
       <div class="row">
         <label class="fld">Phông chữ
@@ -166,7 +168,7 @@ button{cursor:pointer}
         </label>
       </div>
       <label class="chk"><input type="checkbox" id="ocr" checked><span>Nhận dạng chữ trang scan (OCR tiếng Việt)<small>Dòng công thức khó đọc sẽ giữ dạng ảnh để không sai</small></span></label>
-      <label class="chk"><input type="checkbox" id="pageBreak"><span>Ngắt trang Word theo trang PDF</span></label>
+      <label class="chk"><input type="checkbox" id="pageBreak"><span>Ngắt trang Word theo trang PDF<small>Chế độ "Giống bản gốc" luôn ngắt trang như PDF</small></span></label>
       <button class="btn go" id="goBtn" type="submit" disabled>Chuyển sang Word</button>
       <div class="quota" id="quota"></div>
     </form>
@@ -324,9 +326,9 @@ document.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="firebase-config.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="app.js?v=3"></script>
 
 </body>
 </html>

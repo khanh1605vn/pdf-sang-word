@@ -204,9 +204,9 @@
   const usedToday = () => S.role === 'sub' ? ls.get('pw_use_' + S.gid + '_' + today(), 0) : 0;
   function applyPerms() {
     const P = perms();
-    $('mSmart').disabled = !P.smart; $('mLayout').disabled = !P.layout;
+    $('mSmart').disabled = !P.smart; $('mLines').disabled = !P.smart; $('mLayout').disabled = !P.layout;
     if (!P.smart && P.layout) $('mLayout').checked = true;
-    if (!P.layout && P.smart) $('mSmart').checked = true;
+    if (!P.layout && P.smart && $('mLayout').checked) $('mLines').checked = true;
     $('ocr').disabled = !P.ocr; if (!P.ocr) $('ocr').checked = false;
     if (S.role === 'sub' && S.grant) {
       $('whoSub').textContent = 'Hạn đến ' + fmtDate(S.grant.exp) + ' (còn ' + daysLeft(S.grant.exp) + ' ngày)';
@@ -452,10 +452,10 @@
       const why = grantProblem(S.grant); if (why) return lockNow(why);
       if (usedToday() >= P.perDay) { $('quota').textContent = 'Bạn đã dùng hết ' + P.perDay + ' lượt hôm nay. Hãy quay lại vào ngày mai.'; logEv('denied', { n: 'Hết lượt trong ngày' }); return; }
       // máy chủ kiểm tra hạn dùng và khoá trước khi cho chuyển
-      const ok = await logEv('start', { f: fname, p: total, n: mode === 'layout' ? 'Giữ bố cục' : 'Chữ và công thức' });
+      const ok = await logEv('start', { f: fname, p: total, n: mode === 'layout' ? 'Ảnh nguyên trang' : mode === 'lines' ? 'Giống bản gốc' : 'Gộp thành đoạn' });
       if (!ok) return lockNow('Tài khoản không còn hiệu lực (hết hạn hoặc bị khoá).');
     }
-    if ((mode === 'smart' && !P.smart) || (mode === 'layout' && !P.layout)) return;
+    if ((mode !== 'layout' && !P.smart) || (mode === 'layout' && !P.layout)) return;
     const opt = { mode, ocr: $('ocr').checked && P.ocr, pageBreak: $('pageBreak').checked, font: $('font').value, size: +$('size').value || 0, maxPages: isFinite(P.maxPages) ? P.maxPages : 0 };
     S.busy = true; updateGo();
     show('prog', true); show('done', false); show('pv', false); show('pvNote', false);

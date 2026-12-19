@@ -79,11 +79,14 @@
       const fam = name + ' ' + (st.fontFamily || '');
       const x0 = tx[4], w = it.width * vp.scale, base = tx[5];
       const item = {
-        k: 't', s: fixStr(it.str), x0, x1: x0 + Math.max(w, 0.3 * fs), base, fs,
+        k: 't', s: fixStr(it.str).normalize('NFC'), x0, x1: x0 + Math.max(w, 0.3 * fs), base, fs,
         top: base - 0.78 * fs, bot: base + 0.22 * fs,
         b: /bold|black|heavy|semibold|demi|,B\b|cmbx|cmb\d|bx\d/i.test(fam),
         i: /italic|oblique|,I\b|cmti|cmmi|cmsl/i.test(fam)
       };
+      // bỏ chữ bị vẽ chồng hai lần (đậm giả)
+      const dup = out.find(o => o.s === item.s && Math.abs(o.x0 - item.x0) < 0.6 && Math.abs(o.base - item.base) < 0.6);
+      if (dup) { dup.b = true; continue; }
       out.push(...splitAtRoot(item));
     }
     return out;
@@ -276,7 +279,7 @@
     }
     const toks = []; let prev = null;
     for (const it of L.items) {
-      if (prev) {
+      if (prev && !(it.k === 't' && /^\p{M}+$/u.test(it.s))) {
         const gap = it.x0 - prev.x1, f = L.fs;
         if (gap > 1.6 * f) toks.push({ k: 'tab', x: it.x0 });
         else if (gap > 0.14 * f) {
@@ -284,6 +287,11 @@
           const endsSp = last && last.k === 't' && /\s$/.test(last.s);
           if (!endsSp && !(it.k === 't' && /^\s/.test(it.s))) toks.push(mkText(' ', prev.k === 't' ? prev : it, L));
         }
+      }
+      if (it.k === 't' && /^\p{M}+$/u.test(it.s) && toks.length && toks[toks.length - 1].k === 't') {
+        const last = toks[toks.length - 1]; if (last.s === ' ') toks.pop();
+        const prevT = toks[toks.length - 1]; if (prevT && prevT.k === 't') prevT.s = (prevT.s + it.s).normalize('NFC');
+        prev = it; continue;
       }
       if (it.k === 't') toks.push(mkText(it.s, it, L));
       else if (it.k === 'frac') toks.push({ k: 'frac', num: lineTokens(it.num), den: lineTokens(it.den) });
@@ -298,6 +306,7 @@
       if (p && t.k === 't' && p.k === 't' && p.b === t.b && p.i === t.i && p.u === t.u && p.sup === t.sup && p.sub === t.sub && Math.abs(p.fs - t.fs) < 0.6) p.s += t.s;
       else out.push(t);
     }
+    out.forEach(t => { if (t.k === 't') t.s = t.s.normalize('NFC'); });
     return out;
   }
   function mkText(s, it, L) {
@@ -464,6 +473,34 @@
     return out;
   }
 
+  /* giữ nguyên từng dòng như bản gốc */
+  function buildLineParas(seq, Lm, Rm) {
+    const out = []; let prevBase = null, prevBot = null, prevFs = null;
+    for (const ln of seq) {
+      if (ln.block) {
+        const b = ln.block;
+        b.before = prevBot != null && b.top != null ? Math.max(0, b.top - prevBot) : 0;
+        out.push(b); prevBot = b.bot != null ? b.bot : prevBot; prevBase = null; continue;
+      }
+      const f = ln.fs;
+      const center = Math.abs((ln.x0 - Lm) - (Rm - ln.x1)) < 2 * f && (ln.x0 - Lm) > 2.5 * f;
+      const right = !center && Math.abs(Rm - ln.x1) < 1.5 * f && (ln.x0 - Lm) > (Rm - Lm) * 0.45;
+      const tall = (ln.bot - ln.top) > 1.6 * f;
+      const h = f * 1.15;
+      let before = 0;
+      if (prevBase != null) before = Math.max(0, (ln.base - prevBase) - (tall ? (ln.bot - ln.top) : h)) * 0.92;
+      else if (prevBot != null) before = Math.max(0, ln.top - prevBot) * 0.92;
+      out.push({
+        k: 'p', tokens: ln.tokens, center, right, fs: f,
+        indL: center || right ? 0 : Math.max(0, ln.x0 - Lm), indFirst: 0,
+        tabs: ln.tokens.filter(t => t.k === 'tab' && t.x).map(t => Math.max(0, t.x - Lm)),
+        before, lineAtLeast: h, top: ln.top
+      });
+      prevBase = ln.base; prevBot = ln.bot; prevFs = f;
+    }
+    return out;
+  }
+
   /* ---------- OCR (trang scan) ---------- */
   let ocrWorker = null;
   async function getOcr(onMsg) {
@@ -624,17 +661,19 @@
     const xs0 = allLines.map(l => l.x0).sort((a, b) => a - b), xs1 = allLines.map(l => l.x1).sort((a, b) => a - b);
     const Lm = xs0.length ? xs0[Math.floor(xs0.length * 0.05)] : 56;
     const Rm = xs1.length ? xs1[Math.floor(xs1.length * 0.95)] : W - 56;
+    const tops = pages.map(p => p.lines.length ? Math.min(...p.lines.map(l => l.top)) : null).filter(v => v != null);
+    const topM = tops.length ? Math.min(...tops) - 2 : 42;
     const bodyFs = median(allLines.flatMap(l => l.items.filter(i => i.k === 't').map(i => i.fs))) || 13;
     for (const pg of pages) {
       if (pg.direct) { pg.paras = pg.blocks; continue; }
       const seq = pg.lines.map(l => l).concat(pg.blocks.filter(b => b.k !== 'p').map(b => ({ block: b, top: b.top == null ? -1 : b.top })));
       seq.sort((a, b) => (a.top) - (b.top));
-      pg.paras = buildParas(seq, Lm, Rm);
+      pg.paras = opt.mode === 'lines' ? buildLineParas(seq, Lm, Rm) : buildParas(seq, Lm, Rm);
       pg.paras.forEach(b => { if (b.k === 'p') b.tokens.forEach(t => { if (t.k === 't' && t.fs == null) t.fs = bodyFs; }); });
     }
     pages.forEach(pg => (pg.paras || []).forEach(b => { if (b.k === 'p' && b.fs == null) b.fs = bodyFs; }));
     pdf.destroy();
-    return { pages, stats, W, H, Lm, Rm, bodyFs };
+    return { pages, stats, W, H, Lm, Rm, bodyFs, topM };
   }
 
   /* ---------- tạo file Word ---------- */
@@ -701,20 +740,22 @@
     }
 
     const children = [];
+    const lines = opt.mode === 'lines';
     res.pages.forEach((pg, pi) => {
       let firstOfPage = true;
-      const brk = () => { const v = opt.pageBreak && pi > 0 && firstOfPage; firstOfPage = false; return v || undefined; };
+      const brk = () => { const v = (opt.pageBreak || lines) && pi > 0 && firstOfPage; firstOfPage = false; return v || undefined; };
       for (const b of pg.paras || []) {
         if (b.k === 'p') {
           const ind = {};
           if (b.indL > 1) ind.left = tw(b.indL);
+          if (b.lineAtLeast && !b.center) ind.right = -tw(Math.max(0, Math.min(mR - 6, 34)));
           if (b.indFirst > 1) ind.firstLine = tw(b.indFirst); else if (b.indFirst < -1) ind.hanging = tw(-b.indFirst);
           children.push(new D.Paragraph({
             children: runs(b.tokens),
-            alignment: b.center ? D.AlignmentType.CENTER : undefined,
+            alignment: b.center ? D.AlignmentType.CENTER : b.right ? D.AlignmentType.RIGHT : undefined,
             indent: Object.keys(ind).length ? ind : undefined,
             tabStops: b.tabs && b.tabs.length ? b.tabs.map(x => ({ type: D.TabStopType.LEFT, position: tw(x) })) : undefined,
-            spacing: { after: 60, line: 276 },
+            spacing: b.lineAtLeast ? { before: tw(b.before || 0), after: 0, line: tw(b.lineAtLeast), lineRule: 'atLeast' } : { after: 60, line: 276 },
             pageBreakBefore: brk()
           }));
         } else if (b.k === 'img') {
@@ -722,10 +763,11 @@
           children.push(new D.Paragraph({
             children: [imgRun(b.img)], alignment: centered ? D.AlignmentType.CENTER : undefined,
             indent: !centered && b.x0 > res.Lm + 2 ? { left: tw(b.x0 - res.Lm) } : undefined,
-            spacing: { before: 60, after: 60 }, pageBreakBefore: brk()
+            spacing: lines ? { before: tw(b.before || 0), after: 0 } : { before: 60, after: 60 }, pageBreakBefore: brk()
           }));
         } else if (b.k === 'table') {
           if (brk()) children.push(new D.Paragraph({ children: [], pageBreakBefore: true }));
+          else if (lines && b.before > 2) children.push(new D.Paragraph({ children: [], spacing: { before: 0, after: 0, line: tw(b.before), lineRule: 'exact' } }));
           const tot = b.cols.reduce((s, c) => s + c, 0);
           const scale = tot > contentW ? contentW / tot : 1;
           children.push(new D.Table({
@@ -751,7 +793,7 @@
       creator: 'Chuyển PDF Toán sang Word',
       styles: { default: { document: { run: { font, size: sz(res.bodyFs) } } } },
       sections: [{
-        properties: { page: { size: { width: tw(res.W), height: tw(res.H) }, margin: { left: tw(mL), right: tw(mR), top: tw(42), bottom: tw(42) } } },
+        properties: { page: { size: { width: tw(res.W), height: tw(res.H) }, margin: { left: tw(mL), right: tw(mR), top: tw(lines ? Math.min(Math.max(res.topM || 42, 20), 90) : 42), bottom: tw(lines ? 18 : 42) } } },
         children
       }]
     });
