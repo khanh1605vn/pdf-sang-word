@@ -4,7 +4,7 @@ window.APP_CONFIG = {
   ownerUser: 'khanh197vn',
   emailDomain: 'pdfword.app',
   firebase: {
-    apiKey: 'DAN_API_KEY_VAO_DAY',
+    apiKey: 'AIzaSyCrPCGmtuDnDUGiDC5qMOlSP-Z2pynShtE',
     authDomain: 'gen-lang-client-0745796505.firebaseapp.com',
     projectId: 'gen-lang-client-0745796505',
     storageBucket: 'gen-lang-client-0745796505.firebasestorage.app',
@@ -12,3 +12,4 @@ window.APP_CONFIG = {
     appId: '1:679404449093:web:f18728ef3f5fe5554f222c'
   }
 };
+
